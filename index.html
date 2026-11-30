@@ -1210,6 +1210,8 @@ h3.reg{margin:2px 0;font-size:1.17em}h6.reg{margin:2px 0 4px;font-size:12px}
         <div class="col-1-1 no-pad">
           <div class="red-text bold mb-10" id="set-playing"></div>
           <button class="green play-button" id="set-play">Play</button>
+          <div class="smaller-text light-text" style="margin-top:8px;word-break:break-all" id="set-mapfile"></div>
+          <div class="smaller-text" style="margin:4px 0 12px"><a data-go="download">Need the client?</a></div>
         </div>
         <div style="clear:both;margin-top:20px;overflow:hidden">
           <div class="col-1-2 split-box light-text"><div>Genre</div><div>Visits</div><div>Created</div><div>Updated</div></div>
@@ -1897,6 +1899,19 @@ var SETS=[
  ['Haunted Manor','OldBlocky','tile4',22,['adventure','roleplay']],['Lag Test Arena','Brick Hill','perf',5,['simulation','showcase']],['Neon City','PixelPete','mats',64,['roleplay','showcase']],['Green Hills Run','SirStud','controls',39,['platformer','action']],
  ['Castle Keep','Zara_K','envs',18,['adventure']],['Mushroom Caves','MoonBrick','light',27,['adventure','platformer']],['Pirate Ship Battle','OldBlocky','dev',73,['action','minigame']],['Shuttle Command','Brick Hill','shuttle',9,['simulation']]
 ];
+/* ---------- local launcher (brickhill-local:// protocol) ---------- */
+var LOCAL_PROTOCOL='brickhill-local';
+/* PLAY_MODE: 'local'  = start a server on this PC (brickhill-local://play/...)
+              'online' = join the Render server through the bridge (brickhill-online://join/...) */
+var PLAY_MODE='local';
+/* Each game loads the map file named after it: "<game name>.brk" in server\maps.
+   To point a game at a differently named file, add a line here, e.g.
+     'Castle Keep':'Castle.brk',
+*/
+var MAP_FILES={
+};
+function mapFileFor(i){var n=SETS[i][0];return MAP_FILES[n]||(n+'.brk')}
+function launchUrl(i){return (PLAY_MODE==='online'?'brickhill-online://join/':LOCAL_PROTOCOL+'://play/')+encodeURIComponent(mapFileFor(i))}
 var PS={sort:'featured',dir:'desc',genres:{},q:'',more:false};
 var PSORTS=['featured','most popular','recently played'];
 var PGEN=['adventure','roleplay','action','simulation','showcase','minigame','platformer'];
@@ -2030,6 +2045,7 @@ function draw(){
   $('#set-name').textContent=s[0];
   $('#set-thumb').innerHTML='<img src="'+A[s[2]]+'" alt="">';
   $('#set-playing').textContent=fmt(s[3])+' playing now';
+  $('#set-mapfile').textContent='Map file: '+mapFileFor(cur);
   $('#set-data').innerHTML='<div>'+GEN[s[4][0]]+'</div><div>'+m.visits.toLocaleString('en-US')+'</div><div>'+fdate(m.created)+'</div><div>'+fdate(m.updated)+'</div>';
   $('#set-creator').innerHTML='<a data-go="stub:'+esc(s[1])+'">'+'<span id="set-cav"></span><span class="bold">'+esc(s[1])+'</span></a>';
   $('#set-cav').innerHTML=img(['shirt','tshirt','pants'][cur%3],(cur*70)%360,'class="user-thumbnail"');
@@ -2049,7 +2065,16 @@ function rate(x){votes[cur]=votes[cur]===x?undefined:x;if(votes[cur]===undefined
 $('#r-up').onclick=function(){if(!authed)return go('login');rate(1)};
 $('#r-down').onclick=function(){if(!authed)return go('login');rate(0)};
 $('#set-fav').onclick=function(){if(!authed)return go('login');favs[cur]=!favs[cur];save();draw()};
-$('#set-play').onclick=function(){go('download')};
+$('#set-play').onclick=function(){
+  var name=SETS[cur][0];
+  toast('Launching '+name+'...');
+  var waiting=setTimeout(function(){
+    toast(PLAY_MODE==='online'?'Nothing happened? Run Register Protocol.bat and check online.config.json. The server may take about a minute to wake.':'Nothing happened? Run Register Protocol.bat and check that "'+mapFileFor(cur)+'" is in server\\maps.',true);
+  },3500);
+  var cancel=function(){clearTimeout(waiting);window.removeEventListener('blur',cancel);document.removeEventListener('visibilitychange',cancel)};
+  window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',cancel);
+  window.location.href=launchUrl(cur);
+};
 $('#set-more').onclick=function(e){e.stopPropagation();$('#set-dd').classList.toggle('open')};
 document.addEventListener('click',function(){$('#set-dd').classList.remove('open')});
 window.__openSet=function(i){cur=(i>=0&&i<SETS.length)?i:0;draw()};
